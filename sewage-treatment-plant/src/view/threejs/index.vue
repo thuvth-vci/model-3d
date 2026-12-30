@@ -149,6 +149,17 @@ onMounted(async () => {
   render();
   // 播放首次进入动画
   eventAnimation();
+  window.__debug3d = {
+    scene,
+    camera,
+    controls,
+    people: () => people,
+    THREE,
+    inspectPathArr,
+    inspectIndex,
+    inspectPathIndex,
+    inspectState,
+  };
 });
 
 watch(
@@ -168,22 +179,17 @@ watch(
   (e) => {
     // 巡检开启
     if (e === "inspect") {
-      // 相机角度重置
-      camera.rotation.x = -0.9662198328141542;
-      camera.rotation.y = 0.0004725006116027576;
-      camera.rotation.z = 0.0006839146449353786;
-      // 相机位置重置
-      camera.position.set(0.103, 179.349, 123.908);
-      // 相机观察点重置
-      camera.lookAt(0, 1.7, 0);
-      // 设置相机位置在人物模型后方
+      // 设置相机位置在人物模型后方，角度重置为与人物朝向一致（人物模型本身会每帧通过lookAt转向巡检方向）
       camera.position.set(0, 1.4, -1);
+      camera.rotation.set(0, 0, 0);
       // 禁止相机控件旋转平移和缩放
       controls.enableRotate = false;
       controls.enablePan = false;
       controls.enableZoom = false;
       controls.target.set(0, 1.7, 0);
-      controls.update();
+      // 注意：此处不能调用controls.update()。相机此时已是人物模型的子对象，
+      // 而OrbitControls.update()会把camera.position当作世界坐标，根据target重新计算偏移并覆盖它，
+      // 导致上面设置的随人物巡检移动的相机位置被错误地重置（并受maxPolarAngle限制再次跑偏）。
       // 每次开启巡检时，将巡检项目索引和项目索引都重置，从第一个项目开始巡检
       inspectIndex.value = 0;
       inspectPathIndex.value = 0;
